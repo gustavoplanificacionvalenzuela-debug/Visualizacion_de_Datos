@@ -1,0 +1,434 @@
+html = r"""<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Moonville - Dashboard interactivo</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #f4f7fb;
+      color: #263238;
+    }
+
+    header {
+      background: #1f4e79;
+      color: white;
+      padding: 26px 40px;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 30px;
+    }
+
+    header p {
+      margin: 8px 0 0;
+      opacity: .9;
+    }
+
+    .layout {
+      max-width: 1250px;
+      margin: 28px auto;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 1.75fr 1fr;
+      gap: 24px;
+    }
+
+    .panel {
+      background: white;
+      border-radius: 18px;
+      box-shadow: 0 8px 22px rgba(0,0,0,.08);
+      padding: 24px;
+    }
+
+    .chart-wrap {
+      height: 500px;
+    }
+
+    .story-card {
+      background: #f8fafc;
+      border-left: 8px solid #2f80ed;
+      border-radius: 16px;
+      padding: 22px;
+      min-height: 430px;
+    }
+
+    .period {
+      display: inline-block;
+      background: #e2efff;
+      color: #1f4e79;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-weight: bold;
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+
+    .story-card h2 {
+      color: #1f4e79;
+      margin: 0 0 14px;
+      font-size: 26px;
+    }
+
+    .main-metric {
+      font-size: 38px;
+      font-weight: bold;
+      color: #2f80ed;
+      margin: 10px 0 18px;
+    }
+
+    .block {
+      background: white;
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 12px;
+      box-shadow: inset 0 0 0 1px #e5e7eb;
+      line-height: 1.45;
+    }
+
+    .block strong {
+      display: block;
+      color: #1f4e79;
+      margin-bottom: 6px;
+    }
+
+    .controls {
+      max-width: 1250px;
+      margin: 0 auto 30px;
+      padding: 0 20px;
+    }
+
+    .control-box {
+      background: white;
+      border-radius: 18px;
+      box-shadow: 0 8px 22px rgba(0,0,0,.08);
+      padding: 20px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+    }
+
+    .buttons {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      background: #1f4e79;
+      color: white;
+      padding: 12px 18px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: #e5e7eb;
+      color: #111827;
+    }
+
+    .period-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .period-buttons button {
+      background: #e2efff;
+      color: #1f4e79;
+      padding: 9px 12px;
+      font-size: 13px;
+    }
+
+    .labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: #666;
+      margin-top: 8px;
+    }
+
+    footer {
+      text-align: center;
+      padding: 20px;
+      color: #6b7280;
+      font-size: 13px;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .chart-wrap {
+        height: 380px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Moonville: usuarios activos a través del tiempo</h1>
+  <p>Dashboard interactivo con narrativa por períodos e hitos explicativos</p>
+</header>
+
+<section class="layout">
+  <div class="panel">
+    <div class="chart-wrap">
+      <canvas id="chart"></canvas>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="story-card" id="storyCard">
+      <span class="period" id="periodLabel">Sep–Dic 2013</span>
+      <h2 id="cardTitle">Lanzamiento del juego</h2>
+      <div class="main-metric" id="metric">5.680 → 15.000</div>
+
+      <div class="block">
+        <strong>Qué ocurrió</strong>
+        <span id="whatText"></span>
+      </div>
+
+      <div class="block">
+        <strong>Por qué impactó en la curva</strong>
+        <span id="whyText"></span>
+      </div>
+
+      <div class="block">
+        <strong>Lectura visual del dato</strong>
+        <span id="readingText"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="controls">
+  <div class="control-box">
+    <label for="range"><strong>Recorrido temporal</strong></label>
+    <input type="range" id="range" min="0" max="20" value="0" />
+
+    <div class="labels">
+      <span>Sep 2013</span>
+      <span>May 2015</span>
+    </div>
+
+    <div class="buttons">
+      <button onclick="play()">▶ Reproducir</button>
+      <button class="secondary" onclick="pause()">⏸ Pausar</button>
+      <button class="secondary" onclick="reset()">↺ Reiniciar</button>
+    </div>
+
+    <div class="period-buttons">
+      <button onclick="jumpTo(3)">Sep–Dic 2013</button>
+      <button onclick="jumpTo(6)">Ene–Mar 2014</button>
+      <button onclick="jumpTo(15)">Mar–Dic 2014</button>
+      <button onclick="jumpTo(20)">YTD 2015</button>
+    </div>
+  </div>
+</section>
+
+<footer>
+  Visualización didáctica: la animación reduce la sobrecarga visual y guía la atención sobre cada punto de inflexión.
+</footer>
+
+<script>
+const labels = [
+  "Sep 2013", "Oct 2013", "Nov 2013", "Dic 2013",
+  "Ene 2014", "Feb 2014", "Mar 2014", "Abr 2014", "May 2014", "Jun 2014",
+  "Jul 2014", "Ago 2014", "Sep 2014", "Oct 2014", "Nov 2014", "Dic 2014",
+  "Ene 2015", "Feb 2015", "Mar 2015", "Abr 2015", "May 2015"
+];
+
+const users = [
+  5680, 8200, 10931, 15000,
+  22000, 28746, 30000, 32000, 30500, 30000,
+  31000, 33000, 34000, 36000, 38000, 39214,
+  48000, 60000, 82000, 89000, 94255
+];
+
+const stories = [
+  {
+    start: 0,
+    end: 3,
+    label: "Sep–Dic 2013",
+    title: "Lanzamiento del juego",
+    metric: "5.680 → 15.000 usuarios",
+    color: "#2f80ed",
+    what: "Moonville fue lanzado con aproximadamente 5.000 usuarios activos en septiembre. La retroalimentación inicial fue mixta; aun así, la cantidad de usuarios activos casi se duplicó durante los primeros cuatro meses.",
+    why: "El lanzamiento generó curiosidad y primeras descargas. Aunque la recepción no fue completamente positiva, la novedad del producto permitió que la base inicial creciera.",
+    reading: "La curva muestra un crecimiento inicial moderado: no hay explosión inmediata, pero sí una tendencia ascendente clara."
+  },
+  {
+    start: 4,
+    end: 6,
+    label: "Ene–Mar 2014",
+    title: "Crecimiento por recomendaciones",
+    metric: "22.000 → 30.000 usuarios",
+    color: "#16a34a",
+    what: "La cantidad de usuarios activos aumentó con una trayectoria más pronunciada como resultado de promociones entre amigos y familiares.",
+    why: "Las recomendaciones personales y la circulación social del juego impulsaron la adopción. Este tipo de difusión suele acelerar el crecimiento porque genera confianza entre nuevos usuarios.",
+    reading: "La pendiente de la línea se vuelve más pronunciada, indicando una etapa de crecimiento más rápido que la inicial."
+  },
+  {
+    start: 6,
+    end: 15,
+    label: "Mar–Dic 2014",
+    title: "Crecimiento marginal y mejoras de calidad",
+    metric: "30.000 → 39.214 usuarios",
+    color: "#f59e0b",
+    what: "El crecimiento fue marginal durante el resto de 2014, ya que se detuvieron los esfuerzos de marketing para enfocarse en mejoras de calidad.",
+    why: "Al reducir la promoción, disminuyó la llegada de nuevos usuarios. Sin embargo, las mejoras de calidad ayudaron a sostener la base existente y preparar una etapa posterior de expansión.",
+    reading: "La curva se aplana y entra en una meseta. Este tramo muestra estabilidad más que crecimiento acelerado."
+  },
+  {
+    start: 16,
+    end: 20,
+    label: "YTD 2015",
+    title: "Relanzamiento, alianzas y redes sociales",
+    metric: "48.000 → 94.255 usuarios",
+    color: "#7c3aed",
+    what: "El juego renovado, junto con alianzas y canales de redes sociales, fue muy exitoso durante 2015.",
+    why: "La combinación de mejoras del producto, campañas digitales y nuevos canales de difusión amplificó el alcance del juego y aceleró fuertemente la incorporación de usuarios.",
+    reading: "La curva cambia de pendiente y crece de forma marcada. Es el principal punto de inflexión de toda la serie."
+  },
+  {
+    start: 20,
+    end: 20,
+    label: "Proyección",
+    title: "Proyección de crecimiento",
+    metric: "94.255 usuarios",
+    color: "#0ea5e9",
+    what: "Dada la tasa de crecimiento reciente, se anticipa que Moonville superará los 100.000 usuarios activos en junio.",
+    why: "La tendencia de los últimos meses muestra una aceleración suficiente para proyectar que el próximo umbral será alcanzado en el corto plazo.",
+    reading: "La visualización no solo describe el pasado: también permite inferir una posible evolución inmediata."
+  }
+];
+
+let current = 0;
+let timer = null;
+
+const ctx = document.getElementById("chart");
+
+const chart = new Chart(ctx, {
+  type: "line",
+  data: {
+    labels,
+    datasets: [{
+      label: "Usuarios activos",
+      data: users.map((v, i) => i === 0 ? v : null),
+      borderColor: "#2f80ed",
+      backgroundColor: "rgba(47,128,237,0.12)",
+      borderWidth: 4,
+      pointRadius: users.map((v, i) => i === 0 ? 8 : 4),
+      pointBackgroundColor: users.map((v, i) => i === 0 ? "#ff7a00" : "#2f80ed"),
+      fill: true,
+      tension: 0.35
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      tooltip: {
+        callbacks: {
+          label: function(context) {
+            return "Usuarios activos: " + context.raw.toLocaleString("es-AR");
+          }
+        }
+      }
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        suggestedMax: 105000,
+        title: {
+          display: true,
+          text: "Usuarios activos"
+        }
+      },
+      x: {
+        title: {
+          display: true,
+          text: "Tiempo"
+        }
+      }
+    }
+  }
+});
+
+function getStory(index) {
+  if (index === 20) return stories[4];
+  return stories.find(s => index >= s.start && index <= s.end) || stories[0];
+}
+
+function update(index) {
+  current = index;
+  document.getElementById("range").value = index;
+
+  const s = getStory(index);
+
+  chart.data.datasets[0].data = users.map((v, i) => i <= index ? v : null);
+  chart.data.datasets[0].borderColor = s.color;
+  chart.data.datasets[0].backgroundColor = s.color + "22";
+  chart.data.datasets[0].pointBackgroundColor = users.map((v, i) => i === index ? "#ff7a00" : s.color);
+  chart.data.datasets[0].pointRadius = users.map((v, i) => i === index ? 9 : 4);
+  chart.update();
+
+  document.getElementById("storyCard").style.borderLeftColor = s.color;
+  document.getElementById("periodLabel").innerText = s.label;
+  document.getElementById("cardTitle").innerText = s.title;
+  document.getElementById("metric").innerText = s.metric;
+  document.getElementById("metric").style.color = s.color;
+  document.getElementById("whatText").innerText = s.what;
+  document.getElementById("whyText").innerText = s.why;
+  document.getElementById("readingText").innerText = s.reading;
+}
+
+function play() {
+  pause();
+  timer = setInterval(() => {
+    if (current < users.length - 1) update(current + 1);
+    else pause();
+  }, 900);
+}
+
+function pause() {
+  if (timer) clearInterval(timer);
+  timer = null;
+}
+
+function reset() {
+  pause();
+  update(0);
+}
+
+function jumpTo(index) {
+  pause();
+  update(index);
+}
+
+document.getElementById("range").addEventListener("input", e => update(Number(e.target.value)));
+
+update(0);
+</script>
+</body>
+</html>
+"""
+
+path = "/mnt/data/dashboard_moonville_tarjetas_periodos.html"
+with open(path, "w", encoding="utf-8") as f:
+    f.write(html)
+
+print(path)
